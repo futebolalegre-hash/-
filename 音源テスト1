@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>電子音テスト</title>
+<style>
+  body { background: #0D1117; color: #fff; font-family: sans-serif; text-align: center; padding: 20px; }
+  button { display: block; width: 100%; max-width: 300px; padding: 18px; margin: 15px auto; font-size: 16px; font-weight: bold; background: #1A6535; color: white; border: 1px solid #00FF7F; border-radius: 8px; cursor: pointer; }
+  .ng { background: #B8172A; border-color: #FF4444; }
+</style>
+</head>
+<body>
+  <h2>サウンドテスト</h2>
+  <p style="font-size:12px; color:#8AB890; margin-bottom:20px;">※マナーモードを解除してボタンを押してください</p>
+  
+  <button onclick="SND.play('S20')">🎯 シングル (ポッ)</button>
+  <button onclick="SND.play('D20')">🎯 ダブル・トリプル (ペッ)</button>
+  <button onclick="SND.play('Bull')">🎯 ブル (ピロッ！)</button>
+  <button onclick="SND.ok()">✅ 正解 (パララッ♪)</button>
+  <button class="ng" onclick="SND.ng()">❌ 不正解 (ブブッ)</button>
+  <button class="ng" onclick="SND.boom()">⏰ 時間切れ (ブーッ)</button>
+
+<script>
+const AudioSys = (function(){
+  let ctx;
+  function init(){
+    if(!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if(ctx.state==='suspended') ctx.resume();
+    return ctx;
+  }
+  function playTone(freq, type, dur, vol){
+    try{
+      const c = init();
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = type; 
+      o.frequency.setValueAtTime(freq, c.currentTime);
+      g.gain.setValueAtTime(vol, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.01, c.currentTime + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(); o.stop(c.currentTime + dur);
+    }catch(e){}
+  }
+  return { init, playTone };
+})();
+
+const SND = {
+  play: function(label) {
+    AudioSys.init();
+    if(label==='Bull') {
+      AudioSys.playTone(880, 'sine', 0.1, 0.1);
+      setTimeout(()=>AudioSys.playTone(1100, 'sine', 0.2, 0.1), 80);
+    } else if(label.startsWith('D') || label.startsWith('T')) {
+      AudioSys.playTone(600, 'square', 0.15, 0.05);
+    } else {
+      AudioSys.playTone(400, 'sine', 0.1, 0.1);
+    }
+  },
+  ok: function() {
+    AudioSys.init();
+    AudioSys.playTone(523.25, 'sine', 0.1, 0.1);
+    setTimeout(()=>AudioSys.playTone(659.25, 'sine', 0.1, 0.1), 100);
+    setTimeout(()=>AudioSys.playTone(783.99, 'sine', 0.2, 0.1), 200);
+  },
+  ng: function() {
+    AudioSys.init();
+    AudioSys.playTone(300, 'sawtooth', 0.2, 0.1);
+    setTimeout(()=>AudioSys.playTone(250, 'sawtooth', 0.3, 0.1), 150);
+  },
+  boom: function() {
+    AudioSys.init();
+    AudioSys.playTone(150, 'sawtooth', 0.8, 0.2);
+  }
+};
+</script>
+</body>
+</html>
